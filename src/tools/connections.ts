@@ -30,8 +30,12 @@ export function registerConnectionTools(server: McpServer, client: RemnawaveClie
 
     server.tool('connections_geocheck', 'Start an async geocheck job on a node', {
         uuid: z.string().describe('Node UUID'),
-    }, async ({ uuid }) => {
-        try { return toolResult(await client.geocheckByNode(uuid)); } catch (e) { return toolError(e); }
+        ip: z.string().optional().describe('IP address to check'),
+        interface: z.string().optional().describe('Network interface to use'),
+    }, async ({ uuid, ip, interface: iface }) => {
+        try {
+            return toolResult(await client.geocheckByNode(uuid, { ip, interface: iface }));
+        } catch (e) { return toolError(e); }
     });
 
     server.tool('connections_geocheck_result', 'Get result of a node geocheck job', {

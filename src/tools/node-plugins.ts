@@ -14,8 +14,11 @@ export function registerNodePluginTools(server: McpServer, client: RemnawaveClie
         try { return toolResult(await client.getNodePlugin(uuid)); } catch (e) { return toolError(e); }
     });
 
-    server.tool('node_plugins_torrent_reports', 'Get torrent blocker reports', {}, async () => {
-        try { return toolResult(await client.getTorrentBlockerReports()); } catch (e) { return toolError(e); }
+    server.tool('node_plugins_torrent_reports', 'Get torrent blocker reports', {
+        start: z.number().optional().describe('Offset, default 0'),
+        size: z.number().optional().describe('Page size, default 25, max 1000'),
+    }, async ({ start, size }) => {
+        try { return toolResult(await client.getTorrentBlockerReports(start, size)); } catch (e) { return toolError(e); }
     });
 
     server.tool('node_plugins_torrent_stats', 'Get torrent blocker statistics', {}, async () => {

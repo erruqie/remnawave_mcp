@@ -10,10 +10,12 @@ export function registerSystemTools(
     server.tool(
         'system_stats',
         'Get overall Remnawave panel statistics (users, nodes, traffic, memory, CPU)',
-        {},
-        async () => {
+        {
+            tz: z.string().optional().describe('IANA timezone, for example Europe/Moscow'),
+        },
+        async ({ tz }) => {
             try {
-                const result = await client.getStats();
+                const result = await client.getStats(tz);
                 return toolResult(result);
             } catch (e) {
                 return toolError(e);
@@ -24,10 +26,12 @@ export function registerSystemTools(
     server.tool(
         'system_bandwidth_stats',
         'Get bandwidth statistics',
-        {},
-        async () => {
+        {
+            tz: z.string().optional().describe('IANA timezone, for example Europe/Moscow'),
+        },
+        async ({ tz }) => {
             try {
-                const result = await client.getBandwidthStats();
+                const result = await client.getBandwidthStats(tz);
                 return toolResult(result);
             } catch (e) {
                 return toolError(e);

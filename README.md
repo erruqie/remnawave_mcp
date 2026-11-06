@@ -10,9 +10,9 @@
 
 MCP server ([Model Context Protocol](https://modelcontextprotocol.io)) providing LLM clients (Claude Desktop, Cursor, Windsurf, etc.) with tools to manage a [Remnawave](https://github.com/remnawave/) VPN panel.
 
-**Version:** 1.7.0 | **Remnawave panel:** 3.4.4 | **Contract:** `@remnawave/backend-contract` 3.4.15
+**Version:** 1.8.0 | **Remnawave panel:** 3.4.8 | **Contract:** `@remnawave/backend-contract` 3.4.15
 
-Requires Remnawave panel 3.4.4. Users are identified by numeric `userId` (not UUID). IP Control tools are replaced by `connections_*`. Keep 1.5.0 for panel 2.8. Node and host write tools send nested API bodies (`configProfile`, `inbound`) instead of flattened fields.
+Requires Remnawave panel 3.4.8. That release still uses `@remnawave/backend-contract` 3.4.15, the same contract as 3.4.4–3.4.7. Users are identified by numeric `userId` (not UUID). IP Control tools are replaced by `connections_*`. Keep 1.5.0 for panel 2.8. Node restart sends the required `forceRestart` flag. Host writes follow the contract (`inbound`, `mapper`, `mihomoIpVersion`, certificate pinning) and do not send `allowInsecure`.
 
 ### Features
 
@@ -244,8 +244,8 @@ After changing TypeScript sources, run `npm run build` and commit the updated `d
 | `nodes_delete` | Delete a node | write |
 | `nodes_enable` | Enable a node | write |
 | `nodes_disable` | Disable a node | write |
-| `nodes_restart` | Restart a specific node | write |
-| `nodes_restart_all` | Restart all nodes | write |
+| `nodes_restart` | Restart a specific node (`forceRestart` required) | write |
+| `nodes_restart_all` | Restart all nodes (`forceRestart` required) | write |
 | `nodes_reset_traffic` | Reset node traffic counter | write |
 | `nodes_reorder` | Reorder nodes | write |
 | `nodes_bulk_profile_modification` | Bulk modify node profiles (`uuids` + nested `configProfile`) | write |
@@ -611,9 +611,9 @@ MIT
 
 MCP-сервер ([Model Context Protocol](https://modelcontextprotocol.io)), предоставляющий LLM-клиентам (Claude Desktop, Cursor, Windsurf и др.) инструменты для управления VPN-панелью [Remnawave](https://github.com/remnawave/).
 
-**Версия:** 1.7.0 | **Панель Remnawave:** 3.4.4 | **Контракт:** `@remnawave/backend-contract` 3.4.15
+**Версия:** 1.8.0 | **Панель Remnawave:** 3.4.8 | **Контракт:** `@remnawave/backend-contract` 3.4.15
 
-Нужна панель Remnawave 3.4.4. Пользователи идентифицируются числовым `userId` (не UUID). IP Control заменён на `connections_*`. Для панели 2.8 оставайтесь на 1.5.0. Write-инструменты нод и хостов отправляют вложенные тела API (`configProfile`, `inbound`), а не плоские поля.
+Нужна панель Remnawave 3.4.8. Этот релиз по-прежнему использует `@remnawave/backend-contract` 3.4.15, тот же контракт, что у 3.4.4–3.4.7. Пользователи идентифицируются числовым `userId` (не UUID). IP Control заменён на `connections_*`. Для панели 2.8 оставайтесь на 1.5.0. Перезапуск ноды отправляет обязательный флаг `forceRestart`. Запись хостов следует контракту (`inbound`, `mapper`, `mihomoIpVersion`, пиннинг сертификата) и не отправляет `allowInsecure`.
 
 ### Возможности
 
@@ -845,8 +845,8 @@ npm run build
 | `nodes_delete` | Удалить ноду | write |
 | `nodes_enable` | Включить ноду | write |
 | `nodes_disable` | Отключить ноду | write |
-| `nodes_restart` | Перезапустить ноду | write |
-| `nodes_restart_all` | Перезапустить все ноды | write |
+| `nodes_restart` | Перезапустить ноду (обязателен `forceRestart`) | write |
+| `nodes_restart_all` | Перезапустить все ноды (обязателен `forceRestart`) | write |
 | `nodes_reset_traffic` | Сбросить трафик ноды | write |
 | `nodes_reorder` | Переупорядочить ноды | write |
 | `nodes_bulk_profile_modification` | Массовое изменение профилей нод (`uuids` + вложенный `configProfile`) | write |

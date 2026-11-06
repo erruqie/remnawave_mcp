@@ -14,6 +14,79 @@ const hostInboundSchema = z
         'Nested API object { configProfileUuid, configProfileInboundUuid }. Do not flatten these fields to the top level.',
     );
 
+const hostMapperOperationSchema = z.union([
+    z.object({
+        op: z.literal('copy'),
+        from: z.string().describe('Source field path'),
+        to: z.string().describe('Destination field path'),
+    }),
+    z.object({
+        op: z.literal('set'),
+        value: z
+            .union([
+                z.string(),
+                z.number(),
+                z.boolean(),
+                z.array(z.unknown()),
+                z.record(z.unknown()),
+            ])
+            .describe('Value to set'),
+        to: z.string().describe('Destination field path'),
+    }),
+    z.object({
+        op: z.literal('unset'),
+        to: z.string().describe('Field path to remove'),
+    }),
+]);
+
+const hostMapperSchema = z
+    .object({
+        xrayJson: z.array(hostMapperOperationSchema).optional(),
+        mihomo: z.array(hostMapperOperationSchema).optional(),
+        base64: z.array(hostMapperOperationSchema).optional(),
+        singbox: z.array(hostMapperOperationSchema).optional(),
+    })
+    .describe('Per-format host mapper. Each list uses copy, set, or unset operations.');
+
+const hostContractFields = {
+    xhttpExtraParams: z
+        .unknown()
+        .nullable()
+        .optional()
+        .describe('XHTTP extra params object, or null to clear'),
+    muxParams: z
+        .unknown()
+        .nullable()
+        .optional()
+        .describe('Mux params object, or null to clear'),
+    sockoptParams: z
+        .unknown()
+        .nullable()
+        .optional()
+        .describe('Sockopt params object, or null to clear'),
+    finalMask: z
+        .unknown()
+        .nullable()
+        .optional()
+        .describe('Final mask object, or null to clear'),
+    pinnedPeerCertSha256: z
+        .string()
+        .nullable()
+        .optional()
+        .describe('Pinned peer certificate SHA-256'),
+    verifyPeerCertByName: z
+        .string()
+        .nullable()
+        .optional()
+        .describe('DNS name used to verify the peer certificate'),
+    mihomoIpVersion: z
+        .enum(['dual', 'ipv4', 'ipv6', 'ipv4-prefer', 'ipv6-prefer'])
+        .nullable()
+        .optional()
+        .describe('Mihomo IP version preference'),
+    mapper: hostMapperSchema.optional(),
+};
+
 export function registerHostTools(server: McpServer, client: RemnawaveClient, readonly: boolean) {
     server.tool(
         'hosts_list',
@@ -77,19 +150,9 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 .optional()
                 .describe('ALPN protocol'),
             fingerprint: z
-                .enum([
-                    'chrome',
-                    'firefox',
-                    'safari',
-                    'ios',
-                    'android',
-                    'edge',
-                    'qq',
-                    'random',
-                    'randomized',
-                ])
+                .string()
                 .optional()
-                .describe('TLS fingerprint'),
+                .describe('TLS fingerprint, for example chrome, firefox, safari, ios, android, edge, qq, random, randomized'),
             isDisabled: z
                 .boolean()
                 .optional()
@@ -134,10 +197,6 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 .boolean()
                 .optional()
                 .describe('Keep SNI field blank'),
-            allowInsecure: z
-                .boolean()
-                .optional()
-                .describe('Allow insecure connections'),
             vlessRouteId: z
                 .number()
                 .optional()
@@ -150,6 +209,7 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 .boolean()
                 .optional()
                 .describe('Enable Mihomo X25519'),
+            ...hostContractFields,
         },
         async (params) => {
             try {
@@ -178,19 +238,9 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 .optional()
                 .describe('New ALPN'),
             fingerprint: z
-                .enum([
-                    'chrome',
-                    'firefox',
-                    'safari',
-                    'ios',
-                    'android',
-                    'edge',
-                    'qq',
-                    'random',
-                    'randomized',
-                ])
+                .string()
                 .optional()
-                .describe('New fingerprint'),
+                .describe('TLS fingerprint, for example chrome, firefox, safari, ios, android, edge, qq, random, randomized'),
             isDisabled: z
                 .boolean()
                 .optional()
@@ -235,10 +285,6 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 .boolean()
                 .optional()
                 .describe('Keep SNI field blank'),
-            allowInsecure: z
-                .boolean()
-                .optional()
-                .describe('Allow insecure connections'),
             vlessRouteId: z
                 .number()
                 .optional()
@@ -251,6 +297,7 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 .boolean()
                 .optional()
                 .describe('Enable Mihomo X25519'),
+            ...hostContractFields,
         },
         async (params) => {
             try {
@@ -376,6 +423,19 @@ export function registerHostTools(server: McpServer, client: RemnawaveClient, re
                 })
                 .optional()
                 .describe('Internal squad visibility filter'),
+            alpn: z
+                .enum(['h3', 'h2', 'http/1.1', 'h2,http/1.1', 'h3,h2,http/1.1', 'h3,h2'])
+                .optional()
+                .describe('ALPN protocol'),
+            fingerprint: z.string().optional().describe('TLS fingerprint'),
+            serverDescription: z.string().nullable().optional().describe('Server description'),
+            xrayJsonTemplateUuid: z.string().nullable().optional().describe('Xray JSON template UUID'),
+            overrideSniFromAddress: z.boolean().optional().describe('Override SNI from address'),
+            keepSniBlank: z.boolean().optional().describe('Keep SNI field blank'),
+            vlessRouteId: z.number().nullable().optional().describe('VLESS route ID (0-65535)'),
+            shuffleHost: z.boolean().optional().describe('Enable host shuffling'),
+            mihomoX25519: z.boolean().optional().describe('Enable Mihomo X25519'),
+            ...hostContractFields,
         },
         async (params) => {
             try { return toolResult(await client.bulkUpdateHosts(params)); } catch (e) { return toolError(e); }

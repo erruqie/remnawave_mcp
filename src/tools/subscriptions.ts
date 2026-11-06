@@ -94,9 +94,15 @@ export function registerSubscriptionTools(
     server.tool(
         'subscriptions_get_raw_by_short_uuid',
         'Get raw subscription config by short UUID',
-        { shortUuid: z.string().describe('Short UUID') },
-        async ({ shortUuid }) => {
-            try { return toolResult(await client.getSubscriptionByShortUuidRaw(shortUuid)); } catch (e) { return toolError(e); }
+        {
+            shortUuid: z.string().describe('Short UUID'),
+            withDisabledHosts: z
+                .boolean()
+                .optional()
+                .describe('Include disabled hosts. Defaults to false on the panel'),
+        },
+        async ({ shortUuid, withDisabledHosts }) => {
+            try { return toolResult(await client.getSubscriptionByShortUuidRaw(shortUuid, withDisabledHosts)); } catch (e) { return toolError(e); }
         },
     );
 

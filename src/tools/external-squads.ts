@@ -1,7 +1,20 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { RemnawaveClient } from '../client/index.js';
-import { toolResult, toolError } from './helpers.js';
+import { compactBody, toolResult, toolError } from './helpers.js';
+
+const TEMPLATE_TYPES = ['XRAY_JSON', 'XRAY_BASE64', 'MIHOMO', 'STASH', 'CLASH', 'SINGBOX'] as const;
+
+const customRemarksSchema = z
+    .object({
+        expiredUsers: z.array(z.string()),
+        limitedUsers: z.array(z.string()),
+        disabledUsers: z.array(z.string()),
+        emptyHosts: z.array(z.string()),
+        HWIDMaxDevicesExceeded: z.array(z.string()),
+        HWIDNotSupported: z.array(z.string()),
+    })
+    .describe('All six remark lists are required when this object is sent');
 
 export function registerExternalSquadTools(server: McpServer, client: RemnawaveClient, readonly: boolean) {
     server.tool('external_squads_list', 'List all external squads', {}, async () => {
@@ -26,11 +39,33 @@ export function registerExternalSquadTools(server: McpServer, client: RemnawaveC
         try { return toolResult(await client.createExternalSquad(params)); } catch (e) { return toolError(e); }
     });
 
-    server.tool('external_squads_update', 'Update an external squad', {
+    server.tool('external_squads_update', 'Update an external squad. Get the current object first and send complete nested objects for templates, customRemarks, and hwidSettings.', {
         uuid: z.string().describe('Squad UUID'),
         name: z.string().optional().describe('New squad name'),
+        templates: z.array(z.object({
+            templateUuid: z.string().describe('Subscription template UUID'),
+            templateType: z.enum(TEMPLATE_TYPES).describe('Template type'),
+        })).optional().describe('Templates assigned to this squad'),
+        subscriptionSettings: z.object({
+            serveJsonAtBaseSubscription: z.boolean().optional(),
+            isShowCustomRemarks: z.boolean().optional(),
+            randomizeHosts: z.boolean().optional(),
+        }).optional().describe('Subscription behavior overrides'),
+        hostOverrides: z.object({
+            serverDescription: z.string().nullable().optional(),
+            vlessRouteId: z.number().nullable().optional(),
+        }).optional().describe('Host field overrides applied by this squad'),
+        responseHeadersAdd: z.record(z.string()).optional().describe('Response headers to add'),
+        responseHeadersRemove: z.array(z.string()).optional().describe('Response header names to remove'),
+        hwidSettings: z.object({
+            enabled: z.boolean(),
+            fallbackDeviceLimit: z.number(),
+            maxDevicesAnnounce: z.string().nullable(),
+        }).nullable().optional().describe('HWID limits for this squad, or null to clear'),
+        customRemarks: customRemarksSchema.nullable().optional(),
+        subpageConfigUuid: z.string().nullable().optional().describe('Subscription page config UUID, or null to clear'),
     }, async (params) => {
-        try { return toolResult(await client.updateExternalSquad(params)); } catch (e) { return toolError(e); }
+        try { return toolResult(await client.updateExternalSquad(compactBody(params))); } catch (e) { return toolError(e); }
     });
 
     server.tool('external_squads_delete', 'Delete an external squad', {

@@ -8,7 +8,7 @@ import { registerAllPrompts } from './prompts/index.js';
 export function createServer(config: Config): McpServer {
     const server = new McpServer({
         name: 'remnawave-mcp',
-        version: '1.7.0',
+        version: '1.8.0',
     });
 
     const client = new RemnawaveClient(config);

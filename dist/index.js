@@ -57910,6 +57910,14 @@ var EMPTY_COMPLETION_RESULT = {
 
 // src/client/index.ts
 var import_backend_contract = __toESM(require_backend(), 1);
+function withQuery(path, query) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== void 0) params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
+}
 var RemnawaveClient = class {
   baseUrl;
   headers;
@@ -57972,12 +57980,22 @@ var RemnawaveClient = class {
       `${import_backend_contract.REST_API.USERS.GET}?start=${start}&size=${size}`
     );
   }
-  async streamUsers(cursor, size = 25) {
-    const params = new URLSearchParams({ size: String(size) });
-    if (cursor) {
-      params.set("cursor", cursor);
+  async streamUsers(query = {}) {
+    const params = new URLSearchParams();
+    if (query.cursor) params.set("cursor", query.cursor);
+    if (query.size !== void 0) params.set("size", String(query.size));
+    if (query.status) params.set("status", query.status);
+    if (query.trafficLimitStrategy) {
+      params.set("trafficLimitStrategy", query.trafficLimitStrategy);
     }
-    return this.get(`${import_backend_contract.REST_API.USERS.STREAM}?${params.toString()}`);
+    if (query.telegramId) params.set("telegramId", query.telegramId);
+    if (query.email) params.set("email", query.email);
+    if (query.tag) params.set("tag", query.tag);
+    if (query.externalSquadUuid) {
+      params.set("externalSquadUuid", query.externalSquadUuid);
+    }
+    const qs = params.toString();
+    return this.get(qs ? `${import_backend_contract.REST_API.USERS.STREAM}?${qs}` : import_backend_contract.REST_API.USERS.STREAM);
   }
   async getUserById(userId) {
     return this.get(import_backend_contract.REST_API.USERS.GET_BY_ID(String(userId)));
@@ -58015,8 +58033,11 @@ var RemnawaveClient = class {
   async disableUser(userId) {
     return this.post(import_backend_contract.REST_API.USERS.ACTIONS.DISABLE(String(userId)));
   }
-  async revokeUserSubscription(userId) {
-    return this.post(import_backend_contract.REST_API.USERS.ACTIONS.REVOKE_SUBSCRIPTION(String(userId)));
+  async revokeUserSubscription(userId, body) {
+    return this.post(
+      import_backend_contract.REST_API.USERS.ACTIONS.REVOKE_SUBSCRIPTION(String(userId)),
+      body
+    );
   }
   async resetUserTraffic(userId) {
     return this.post(import_backend_contract.REST_API.USERS.ACTIONS.RESET_TRAFFIC(String(userId)));
@@ -58081,11 +58102,11 @@ var RemnawaveClient = class {
   async disableNode(uuid2) {
     return this.post(import_backend_contract.REST_API.NODES.ACTIONS.DISABLE(uuid2));
   }
-  async restartNode(uuid2) {
-    return this.post(import_backend_contract.REST_API.NODES.ACTIONS.RESTART(uuid2));
+  async restartNode(uuid2, forceRestart) {
+    return this.post(import_backend_contract.REST_API.NODES.ACTIONS.RESTART(uuid2), { forceRestart });
   }
-  async restartAllNodes() {
-    return this.post(import_backend_contract.REST_API.NODES.ACTIONS.RESTART_ALL);
+  async restartAllNodes(forceRestart) {
+    return this.post(import_backend_contract.REST_API.NODES.ACTIONS.RESTART_ALL, { forceRestart });
   }
   async resetNodeTraffic(uuid2) {
     return this.post(import_backend_contract.REST_API.NODES.ACTIONS.RESET_TRAFFIC(uuid2));
@@ -58140,11 +58161,11 @@ var RemnawaveClient = class {
     return this.post(import_backend_contract.REST_API.HOSTS.BULK.UPDATE, params);
   }
   // System
-  async getStats() {
-    return this.get(import_backend_contract.REST_API.SYSTEM.STATS.SYSTEM_STATS);
+  async getStats(tz) {
+    return this.get(withQuery(import_backend_contract.REST_API.SYSTEM.STATS.SYSTEM_STATS, { tz }));
   }
-  async getBandwidthStats() {
-    return this.get(import_backend_contract.REST_API.SYSTEM.STATS.BANDWIDTH_STATS);
+  async getBandwidthStats(tz) {
+    return this.get(withQuery(import_backend_contract.REST_API.SYSTEM.STATS.BANDWIDTH_STATS, { tz }));
   }
   async getNodesMetrics() {
     return this.get(import_backend_contract.REST_API.SYSTEM.STATS.NODES_METRICS);
@@ -58195,8 +58216,12 @@ var RemnawaveClient = class {
   async getSubscriptionByShortUuid(shortUuid) {
     return this.get(import_backend_contract.REST_API.SUBSCRIPTIONS.GET_BY.SHORT_UUID(shortUuid));
   }
-  async getSubscriptionByShortUuidRaw(shortUuid) {
-    return this.get(import_backend_contract.REST_API.SUBSCRIPTIONS.GET_BY.SHORT_UUID_RAW(shortUuid));
+  async getSubscriptionByShortUuidRaw(shortUuid, withDisabledHosts) {
+    return this.get(
+      withQuery(import_backend_contract.REST_API.SUBSCRIPTIONS.GET_BY.SHORT_UUID_RAW(shortUuid), {
+        withDisabledHosts: withDisabledHosts === void 0 ? void 0 : String(withDisabledHosts)
+      })
+    );
   }
   async getSubscriptionSubpageConfig(shortUuid) {
     return this.get(import_backend_contract.REST_API.SUBSCRIPTIONS.SUBPAGE.GET_CONFIG(shortUuid));
@@ -58297,14 +58322,18 @@ var RemnawaveClient = class {
   async getUserHwidDevices(userId) {
     return this.get(import_backend_contract.REST_API.HWID.GET_USER_HWID_DEVICES(String(userId)));
   }
-  async getAllHwidDevices() {
-    return this.get(import_backend_contract.REST_API.HWID.GET_ALL_HWID_DEVICES);
+  async getAllHwidDevices(start, size) {
+    return this.get(
+      withQuery(import_backend_contract.REST_API.HWID.GET_ALL_HWID_DEVICES, { start, size })
+    );
   }
   async getHwidStats() {
     return this.get(import_backend_contract.REST_API.HWID.STATS);
   }
-  async getHwidTopUsers() {
-    return this.get(import_backend_contract.REST_API.HWID.TOP_USERS_BY_DEVICES);
+  async getHwidTopUsers(start, size) {
+    return this.get(
+      withQuery(import_backend_contract.REST_API.HWID.TOP_USERS_BY_DEVICES, { start, size })
+    );
   }
   async createUserHwidDevice(params) {
     return this.post(import_backend_contract.REST_API.HWID.CREATE_USER_HWID_DEVICE, params);
@@ -58493,8 +58522,10 @@ var RemnawaveClient = class {
   async deleteBillingNode(uuid2) {
     return this.delete(import_backend_contract.REST_API.INFRA_BILLING.DELETE_BILLING_NODE(uuid2));
   }
-  async getBillingHistory() {
-    return this.get(import_backend_contract.REST_API.INFRA_BILLING.GET_BILLING_HISTORY);
+  async getBillingHistory(start, size) {
+    return this.get(
+      withQuery(import_backend_contract.REST_API.INFRA_BILLING.GET_BILLING_HISTORY, { start, size })
+    );
   }
   async createBillingHistory(params) {
     return this.post(import_backend_contract.REST_API.INFRA_BILLING.CREATE_BILLING_HISTORY, params);
@@ -58662,8 +58693,13 @@ var RemnawaveClient = class {
   async executeNodePlugin(params) {
     return this.post(import_backend_contract.REST_API.NODE_PLUGINS.EXECUTOR, params);
   }
-  async getTorrentBlockerReports() {
-    return this.get(import_backend_contract.REST_API.NODE_PLUGINS.TORRENT_BLOCKER.GET_REPORTS);
+  async getTorrentBlockerReports(start, size) {
+    return this.get(
+      withQuery(import_backend_contract.REST_API.NODE_PLUGINS.TORRENT_BLOCKER.GET_REPORTS, {
+        start,
+        size
+      })
+    );
   }
   async getTorrentBlockerStats() {
     return this.get(import_backend_contract.REST_API.NODE_PLUGINS.TORRENT_BLOCKER.GET_REPORTS_STATS);
@@ -58684,8 +58720,8 @@ var RemnawaveClient = class {
   async getConnectionsByNodeResult(jobId) {
     return this.get(import_backend_contract.REST_API.CONNECTIONS.CONNECTIONS_BY_NODE_RESULT(jobId));
   }
-  async geocheckByNode(uuid2) {
-    return this.post(import_backend_contract.REST_API.CONNECTIONS.GEOCHECK_BY_NODE(uuid2));
+  async geocheckByNode(uuid2, body) {
+    return this.post(import_backend_contract.REST_API.CONNECTIONS.GEOCHECK_BY_NODE(uuid2), body);
   }
   async getGeocheckByNodeResult(jobId) {
     return this.get(import_backend_contract.REST_API.CONNECTIONS.GEOCHECK_BY_NODE_RESULT(jobId));
@@ -58760,12 +58796,18 @@ function registerUserTools(server, client, readonly2) {
     "users_stream",
     "List Remnawave users with cursor pagination",
     {
-      cursor: external_exports.string().optional().describe("Cursor from the previous page"),
-      size: external_exports.number().default(25).describe("Number of users to return")
+      cursor: external_exports.string().optional().describe("nextCursor from the previous page (numeric user id)"),
+      size: external_exports.number().default(25).describe("Number of users to return"),
+      status: external_exports.enum(["ACTIVE", "DISABLED", "LIMITED", "EXPIRED"]).optional().describe("Filter by user status"),
+      trafficLimitStrategy: external_exports.enum(["NO_RESET", "DAY", "WEEK", "MONTH", "MONTH_ROLLING"]).optional().describe("Filter by traffic reset period"),
+      telegramId: external_exports.string().optional().describe("Filter by Telegram ID"),
+      email: external_exports.string().optional().describe("Filter by email"),
+      tag: external_exports.string().optional().describe("Filter by tag"),
+      externalSquadUuid: external_exports.string().optional().describe("Filter by external squad UUID")
     },
-    async ({ cursor, size }) => {
+    async (query) => {
       try {
-        const result = await client.streamUsers(cursor, size);
+        const result = await client.streamUsers(query);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -58897,7 +58939,9 @@ function registerUserTools(server, client, readonly2) {
       vlessUuid: external_exports.string().optional().describe("Custom VLESS UUID"),
       trojanPassword: external_exports.string().optional().describe("Custom Trojan password"),
       ssPassword: external_exports.string().optional().describe("Custom Shadowsocks password"),
-      externalSquadUuid: external_exports.string().optional().describe("External squad UUID")
+      externalSquadUuid: external_exports.string().optional().describe("External squad UUID"),
+      createdAt: external_exports.string().optional().describe("Override createdAt (ISO 8601)"),
+      lastTrafficResetAt: external_exports.string().optional().describe("Override last traffic reset time (ISO 8601)")
     },
     async (params) => {
       try {
@@ -58984,11 +59028,16 @@ function registerUserTools(server, client, readonly2) {
     "users_revoke_subscription",
     "Revoke subscription for a Remnawave user (generates new subscription link)",
     {
-      userId: userIdField
+      userId: userIdField,
+      revokeOnlyPasswords: external_exports.boolean().optional().describe("Revoke passwords only and keep the subscription URL"),
+      shortUuid: external_exports.string().optional().describe("Optional replacement short UUID (16-64 chars). Omit to let the panel generate one")
     },
-    async ({ userId }) => {
+    async ({ userId, revokeOnlyPasswords, shortUuid }) => {
       try {
-        const result = await client.revokeUserSubscription(userId);
+        const result = await client.revokeUserSubscription(userId, {
+          revokeOnlyPasswords,
+          shortUuid
+        });
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -59379,11 +59428,12 @@ function registerNodeTools(server, client, readonly2) {
     "nodes_restart",
     "Restart a specific node",
     {
-      uuid: external_exports.string().describe("Node UUID")
+      uuid: external_exports.string().describe("Node UUID"),
+      forceRestart: external_exports.boolean().describe("Required by the panel. true restarts the core even when the config is unchanged")
     },
-    async ({ uuid: uuid2 }) => {
+    async ({ uuid: uuid2, forceRestart }) => {
       try {
-        const result = await client.restartNode(uuid2);
+        const result = await client.restartNode(uuid2, forceRestart);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -59393,10 +59443,12 @@ function registerNodeTools(server, client, readonly2) {
   server.tool(
     "nodes_restart_all",
     "Restart all nodes",
-    {},
-    async () => {
+    {
+      forceRestart: external_exports.boolean().describe("Required by the panel. true restarts every core even when the config is unchanged")
+    },
+    async ({ forceRestart }) => {
       try {
-        const result = await client.restartAllNodes();
+        const result = await client.restartAllNodes(forceRestart);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -59504,6 +59556,44 @@ var hostInboundSchema = external_exports.object({
 }).describe(
   "Nested API object { configProfileUuid, configProfileInboundUuid }. Do not flatten these fields to the top level."
 );
+var hostMapperOperationSchema = external_exports.union([
+  external_exports.object({
+    op: external_exports.literal("copy"),
+    from: external_exports.string().describe("Source field path"),
+    to: external_exports.string().describe("Destination field path")
+  }),
+  external_exports.object({
+    op: external_exports.literal("set"),
+    value: external_exports.union([
+      external_exports.string(),
+      external_exports.number(),
+      external_exports.boolean(),
+      external_exports.array(external_exports.unknown()),
+      external_exports.record(external_exports.unknown())
+    ]).describe("Value to set"),
+    to: external_exports.string().describe("Destination field path")
+  }),
+  external_exports.object({
+    op: external_exports.literal("unset"),
+    to: external_exports.string().describe("Field path to remove")
+  })
+]);
+var hostMapperSchema = external_exports.object({
+  xrayJson: external_exports.array(hostMapperOperationSchema).optional(),
+  mihomo: external_exports.array(hostMapperOperationSchema).optional(),
+  base64: external_exports.array(hostMapperOperationSchema).optional(),
+  singbox: external_exports.array(hostMapperOperationSchema).optional()
+}).describe("Per-format host mapper. Each list uses copy, set, or unset operations.");
+var hostContractFields = {
+  xhttpExtraParams: external_exports.unknown().nullable().optional().describe("XHTTP extra params object, or null to clear"),
+  muxParams: external_exports.unknown().nullable().optional().describe("Mux params object, or null to clear"),
+  sockoptParams: external_exports.unknown().nullable().optional().describe("Sockopt params object, or null to clear"),
+  finalMask: external_exports.unknown().nullable().optional().describe("Final mask object, or null to clear"),
+  pinnedPeerCertSha256: external_exports.string().nullable().optional().describe("Pinned peer certificate SHA-256"),
+  verifyPeerCertByName: external_exports.string().nullable().optional().describe("DNS name used to verify the peer certificate"),
+  mihomoIpVersion: external_exports.enum(["dual", "ipv4", "ipv6", "ipv4-prefer", "ipv6-prefer"]).nullable().optional().describe("Mihomo IP version preference"),
+  mapper: hostMapperSchema.optional()
+};
 function registerHostTools(server, client, readonly2) {
   server.tool(
     "hosts_list",
@@ -59559,17 +59649,7 @@ function registerHostTools(server, client, readonly2) {
       sni: external_exports.string().optional().describe("SNI (Server Name Indication)"),
       host: external_exports.string().optional().describe("Host header"),
       alpn: external_exports.enum(["h3", "h2", "http/1.1", "h2,http/1.1", "h3,h2,http/1.1", "h3,h2"]).optional().describe("ALPN protocol"),
-      fingerprint: external_exports.enum([
-        "chrome",
-        "firefox",
-        "safari",
-        "ios",
-        "android",
-        "edge",
-        "qq",
-        "random",
-        "randomized"
-      ]).optional().describe("TLS fingerprint"),
+      fingerprint: external_exports.string().optional().describe("TLS fingerprint, for example chrome, firefox, safari, ios, android, edge, qq, random, randomized"),
       isDisabled: external_exports.boolean().optional().describe("Create in disabled state"),
       isHidden: external_exports.boolean().optional().describe("Hide from subscription list"),
       securityLayer: external_exports.enum(["DEFAULT", "TLS", "NONE"]).optional().describe("Security layer"),
@@ -59584,10 +59664,10 @@ function registerHostTools(server, client, readonly2) {
       }).optional().describe("Internal squad visibility filter"),
       overrideSniFromAddress: external_exports.boolean().optional().describe("Override SNI from address"),
       keepSniBlank: external_exports.boolean().optional().describe("Keep SNI field blank"),
-      allowInsecure: external_exports.boolean().optional().describe("Allow insecure connections"),
       vlessRouteId: external_exports.number().optional().describe("VLESS route ID (0-65535)"),
       shuffleHost: external_exports.boolean().optional().describe("Enable host shuffling"),
-      mihomoX25519: external_exports.boolean().optional().describe("Enable Mihomo X25519")
+      mihomoX25519: external_exports.boolean().optional().describe("Enable Mihomo X25519"),
+      ...hostContractFields
     },
     async (params) => {
       try {
@@ -59611,17 +59691,7 @@ function registerHostTools(server, client, readonly2) {
       sni: external_exports.string().optional().describe("New SNI"),
       host: external_exports.string().optional().describe("New host header"),
       alpn: external_exports.enum(["h3", "h2", "http/1.1", "h2,http/1.1", "h3,h2,http/1.1", "h3,h2"]).optional().describe("New ALPN"),
-      fingerprint: external_exports.enum([
-        "chrome",
-        "firefox",
-        "safari",
-        "ios",
-        "android",
-        "edge",
-        "qq",
-        "random",
-        "randomized"
-      ]).optional().describe("New fingerprint"),
+      fingerprint: external_exports.string().optional().describe("TLS fingerprint, for example chrome, firefox, safari, ios, android, edge, qq, random, randomized"),
       isDisabled: external_exports.boolean().optional().describe("Enable/disable host"),
       isHidden: external_exports.boolean().optional().describe("Hide from subscription list"),
       securityLayer: external_exports.enum(["DEFAULT", "TLS", "NONE"]).optional().describe("New security layer"),
@@ -59636,10 +59706,10 @@ function registerHostTools(server, client, readonly2) {
       }).optional().describe("Internal squad visibility filter"),
       overrideSniFromAddress: external_exports.boolean().optional().describe("Override SNI from address"),
       keepSniBlank: external_exports.boolean().optional().describe("Keep SNI field blank"),
-      allowInsecure: external_exports.boolean().optional().describe("Allow insecure connections"),
       vlessRouteId: external_exports.number().optional().describe("VLESS route ID (0-65535)"),
       shuffleHost: external_exports.boolean().optional().describe("Enable host shuffling"),
-      mihomoX25519: external_exports.boolean().optional().describe("Enable Mihomo X25519")
+      mihomoX25519: external_exports.boolean().optional().describe("Enable Mihomo X25519"),
+      ...hostContractFields
     },
     async (params) => {
       try {
@@ -59758,7 +59828,17 @@ function registerHostTools(server, client, readonly2) {
       internalSquads: external_exports.object({
         mode: external_exports.enum(["EXCLUDE", "ALLOW_ONLY"]).describe("Squad filter mode"),
         squads: external_exports.array(external_exports.string()).describe("Internal squad UUIDs")
-      }).optional().describe("Internal squad visibility filter")
+      }).optional().describe("Internal squad visibility filter"),
+      alpn: external_exports.enum(["h3", "h2", "http/1.1", "h2,http/1.1", "h3,h2,http/1.1", "h3,h2"]).optional().describe("ALPN protocol"),
+      fingerprint: external_exports.string().optional().describe("TLS fingerprint"),
+      serverDescription: external_exports.string().nullable().optional().describe("Server description"),
+      xrayJsonTemplateUuid: external_exports.string().nullable().optional().describe("Xray JSON template UUID"),
+      overrideSniFromAddress: external_exports.boolean().optional().describe("Override SNI from address"),
+      keepSniBlank: external_exports.boolean().optional().describe("Keep SNI field blank"),
+      vlessRouteId: external_exports.number().nullable().optional().describe("VLESS route ID (0-65535)"),
+      shuffleHost: external_exports.boolean().optional().describe("Enable host shuffling"),
+      mihomoX25519: external_exports.boolean().optional().describe("Enable Mihomo X25519"),
+      ...hostContractFields
     },
     async (params) => {
       try {
@@ -59775,10 +59855,12 @@ function registerSystemTools(server, client) {
   server.tool(
     "system_stats",
     "Get overall Remnawave panel statistics (users, nodes, traffic, memory, CPU)",
-    {},
-    async () => {
+    {
+      tz: external_exports.string().optional().describe("IANA timezone, for example Europe/Moscow")
+    },
+    async ({ tz }) => {
       try {
-        const result = await client.getStats();
+        const result = await client.getStats(tz);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -59788,10 +59870,12 @@ function registerSystemTools(server, client) {
   server.tool(
     "system_bandwidth_stats",
     "Get bandwidth statistics",
-    {},
-    async () => {
+    {
+      tz: external_exports.string().optional().describe("IANA timezone, for example Europe/Moscow")
+    },
+    async ({ tz }) => {
       try {
-        const result = await client.getBandwidthStats();
+        const result = await client.getBandwidthStats(tz);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -60029,10 +60113,13 @@ function registerSubscriptionTools(server, client) {
   server.tool(
     "subscriptions_get_raw_by_short_uuid",
     "Get raw subscription config by short UUID",
-    { shortUuid: external_exports.string().describe("Short UUID") },
-    async ({ shortUuid }) => {
+    {
+      shortUuid: external_exports.string().describe("Short UUID"),
+      withDisabledHosts: external_exports.boolean().optional().describe("Include disabled hosts. Defaults to false on the panel")
+    },
+    async ({ shortUuid, withDisabledHosts }) => {
       try {
-        return toolResult(await client.getSubscriptionByShortUuidRaw(shortUuid));
+        return toolResult(await client.getSubscriptionByShortUuidRaw(shortUuid, withDisabledHosts));
       } catch (e) {
         return toolError(e);
       }
@@ -60496,10 +60583,13 @@ function registerHwidTools(server, client, readonly2) {
   server.tool(
     "hwid_devices_list_all",
     "List all HWID devices across all users",
-    {},
-    async () => {
+    {
+      start: external_exports.number().optional().describe("Offset, default 0"),
+      size: external_exports.number().optional().describe("Page size, default 25, max 1000")
+    },
+    async ({ start, size }) => {
       try {
-        const result = await client.getAllHwidDevices();
+        const result = await client.getAllHwidDevices(start, size);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -60522,10 +60612,13 @@ function registerHwidTools(server, client, readonly2) {
   server.tool(
     "hwid_top_users",
     "Get users with most HWID devices",
-    {},
-    async () => {
+    {
+      start: external_exports.number().optional().describe("Offset, default 0"),
+      size: external_exports.number().optional().describe("Page size, default 5, max 100")
+    },
+    async ({ start, size }) => {
       try {
-        const result = await client.getHwidTopUsers();
+        const result = await client.getHwidTopUsers(start, size);
         return toolResult(result);
       } catch (e) {
         return toolError(e);
@@ -60669,9 +60762,12 @@ function registerInfraBillingTools(server, client, readonly2) {
       return toolError(e);
     }
   });
-  server.tool("billing_history_list", "List billing history", {}, async () => {
+  server.tool("billing_history_list", "List billing history", {
+    start: external_exports.number().optional().describe("Offset, default 0"),
+    size: external_exports.number().optional().describe("Page size, default 50, max 500")
+  }, async ({ start, size }) => {
     try {
-      return toolResult(await client.getBillingHistory());
+      return toolResult(await client.getBillingHistory(start, size));
     } catch (e) {
       return toolError(e);
     }
@@ -60815,6 +60911,15 @@ function registerSnippetTools(server, client, readonly2) {
 }
 
 // src/tools/external-squads.ts
+var TEMPLATE_TYPES = ["XRAY_JSON", "XRAY_BASE64", "MIHOMO", "STASH", "CLASH", "SINGBOX"];
+var customRemarksSchema = external_exports.object({
+  expiredUsers: external_exports.array(external_exports.string()),
+  limitedUsers: external_exports.array(external_exports.string()),
+  disabledUsers: external_exports.array(external_exports.string()),
+  emptyHosts: external_exports.array(external_exports.string()),
+  HWIDMaxDevicesExceeded: external_exports.array(external_exports.string()),
+  HWIDNotSupported: external_exports.array(external_exports.string())
+}).describe("All six remark lists are required when this object is sent");
 function registerExternalSquadTools(server, client, readonly2) {
   server.tool("external_squads_list", "List all external squads", {}, async () => {
     try {
@@ -60849,12 +60954,34 @@ function registerExternalSquadTools(server, client, readonly2) {
       return toolError(e);
     }
   });
-  server.tool("external_squads_update", "Update an external squad", {
+  server.tool("external_squads_update", "Update an external squad. Get the current object first and send complete nested objects for templates, customRemarks, and hwidSettings.", {
     uuid: external_exports.string().describe("Squad UUID"),
-    name: external_exports.string().optional().describe("New squad name")
+    name: external_exports.string().optional().describe("New squad name"),
+    templates: external_exports.array(external_exports.object({
+      templateUuid: external_exports.string().describe("Subscription template UUID"),
+      templateType: external_exports.enum(TEMPLATE_TYPES).describe("Template type")
+    })).optional().describe("Templates assigned to this squad"),
+    subscriptionSettings: external_exports.object({
+      serveJsonAtBaseSubscription: external_exports.boolean().optional(),
+      isShowCustomRemarks: external_exports.boolean().optional(),
+      randomizeHosts: external_exports.boolean().optional()
+    }).optional().describe("Subscription behavior overrides"),
+    hostOverrides: external_exports.object({
+      serverDescription: external_exports.string().nullable().optional(),
+      vlessRouteId: external_exports.number().nullable().optional()
+    }).optional().describe("Host field overrides applied by this squad"),
+    responseHeadersAdd: external_exports.record(external_exports.string()).optional().describe("Response headers to add"),
+    responseHeadersRemove: external_exports.array(external_exports.string()).optional().describe("Response header names to remove"),
+    hwidSettings: external_exports.object({
+      enabled: external_exports.boolean(),
+      fallbackDeviceLimit: external_exports.number(),
+      maxDevicesAnnounce: external_exports.string().nullable()
+    }).nullable().optional().describe("HWID limits for this squad, or null to clear"),
+    customRemarks: customRemarksSchema.nullable().optional(),
+    subpageConfigUuid: external_exports.string().nullable().optional().describe("Subscription page config UUID, or null to clear")
   }, async (params) => {
     try {
-      return toolResult(await client.updateExternalSquad(params));
+      return toolResult(await client.updateExternalSquad(compactBody(params)));
     } catch (e) {
       return toolError(e);
     }
@@ -61039,9 +61166,12 @@ function registerNodePluginTools(server, client, readonly2) {
       return toolError(e);
     }
   });
-  server.tool("node_plugins_torrent_reports", "Get torrent blocker reports", {}, async () => {
+  server.tool("node_plugins_torrent_reports", "Get torrent blocker reports", {
+    start: external_exports.number().optional().describe("Offset, default 0"),
+    size: external_exports.number().optional().describe("Page size, default 25, max 1000")
+  }, async ({ start, size }) => {
     try {
-      return toolResult(await client.getTorrentBlockerReports());
+      return toolResult(await client.getTorrentBlockerReports(start, size));
     } catch (e) {
       return toolError(e);
     }
@@ -61266,10 +61396,12 @@ function registerConnectionTools(server, client, readonly2) {
     }
   });
   server.tool("connections_geocheck", "Start an async geocheck job on a node", {
-    uuid: external_exports.string().describe("Node UUID")
-  }, async ({ uuid: uuid2 }) => {
+    uuid: external_exports.string().describe("Node UUID"),
+    ip: external_exports.string().optional().describe("IP address to check"),
+    interface: external_exports.string().optional().describe("Network interface to use")
+  }, async ({ uuid: uuid2, ip, interface: iface }) => {
     try {
-      return toolResult(await client.geocheckByNode(uuid2));
+      return toolResult(await client.geocheckByNode(uuid2, { ip, interface: iface }));
     } catch (e) {
       return toolError(e);
     }
@@ -61357,7 +61489,7 @@ function registerMetadataTools(server, client, readonly2) {
 }
 
 // src/tools/subscription-templates.ts
-var TEMPLATE_TYPES = [
+var TEMPLATE_TYPES2 = [
   "XRAY_JSON",
   "XRAY_BASE64",
   "MIHOMO",
@@ -61410,7 +61542,7 @@ function registerSubscriptionTemplateTools(server, client, readonly2) {
     "Create a subscription template",
     {
       name: external_exports.string().describe("Template name"),
-      templateType: external_exports.enum(TEMPLATE_TYPES).describe("Template type")
+      templateType: external_exports.enum(TEMPLATE_TYPES2).describe("Template type")
     },
     async (params) => {
       try {
@@ -61511,13 +61643,7 @@ function registerSubscriptionSettingsTools(server, client, readonly2) {
     "Update subscription settings. Get the current object with subscription_settings_get first, then pass uuid plus fields to change.",
     {
       uuid: external_exports.string().describe("Subscription settings UUID"),
-      profileTitle: external_exports.string().optional().describe("Profile title"),
-      supportLink: external_exports.string().optional().describe("Support link"),
-      profileUpdateInterval: external_exports.number().optional().describe("Profile update interval in hours"),
-      isProfileWebpageUrlEnabled: external_exports.boolean().optional().describe("Enable profile web page URL"),
       serveJsonAtBaseSubscription: external_exports.boolean().optional().describe("Serve JSON at base subscription URL"),
-      happAnnounce: external_exports.string().nullable().optional().describe("Happ announce message"),
-      happRouting: external_exports.string().nullable().optional().describe("Happ routing config"),
       isShowCustomRemarks: external_exports.boolean().optional().describe("Show custom remarks"),
       customRemarks: external_exports.record(external_exports.unknown()).optional().describe("Custom remarks object"),
       customResponseHeaders: external_exports.record(external_exports.string()).optional().describe("Custom response headers map"),
@@ -62059,7 +62185,7 @@ config_profiles_update accepts uuid (required), optional name, and optional conf
 function createServer(config2) {
   const server = new McpServer({
     name: "remnawave-mcp",
-    version: "1.7.0"
+    version: "1.8.0"
   });
   const client = new RemnawaveClient(config2);
   registerAllTools(server, client, config2.readonly);

@@ -1,6 +1,18 @@
 import { REST_API } from '@remnawave/backend-contract';
 import { Config } from '../config.js';
 
+function withQuery(
+    path: string,
+    query: Record<string, string | number | undefined>,
+): string {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+        if (value !== undefined) params.set(key, String(value));
+    }
+    const qs = params.toString();
+    return qs ? `${path}?${qs}` : path;
+}
+
 export class RemnawaveClient {
     private baseUrl: string;
     private headers: Record<string, string>;
@@ -82,12 +94,31 @@ export class RemnawaveClient {
         );
     }
 
-    async streamUsers(cursor?: string, size = 25) {
-        const params = new URLSearchParams({ size: String(size) });
-        if (cursor) {
-            params.set('cursor', cursor);
+    async streamUsers(query: {
+        cursor?: string;
+        size?: number;
+        status?: string;
+        trafficLimitStrategy?: string;
+        telegramId?: string;
+        email?: string;
+        tag?: string;
+        externalSquadUuid?: string;
+    } = {}) {
+        const params = new URLSearchParams();
+        if (query.cursor) params.set('cursor', query.cursor);
+        if (query.size !== undefined) params.set('size', String(query.size));
+        if (query.status) params.set('status', query.status);
+        if (query.trafficLimitStrategy) {
+            params.set('trafficLimitStrategy', query.trafficLimitStrategy);
         }
-        return this.get(`${REST_API.USERS.STREAM}?${params.toString()}`);
+        if (query.telegramId) params.set('telegramId', query.telegramId);
+        if (query.email) params.set('email', query.email);
+        if (query.tag) params.set('tag', query.tag);
+        if (query.externalSquadUuid) {
+            params.set('externalSquadUuid', query.externalSquadUuid);
+        }
+        const qs = params.toString();
+        return this.get(qs ? `${REST_API.USERS.STREAM}?${qs}` : REST_API.USERS.STREAM);
     }
 
     async getUserById(userId: number | string) {
@@ -138,8 +169,14 @@ export class RemnawaveClient {
         return this.post(REST_API.USERS.ACTIONS.DISABLE(String(userId)));
     }
 
-    async revokeUserSubscription(userId: number | string) {
-        return this.post(REST_API.USERS.ACTIONS.REVOKE_SUBSCRIPTION(String(userId)));
+    async revokeUserSubscription(
+        userId: number | string,
+        body?: { revokeOnlyPasswords?: boolean; shortUuid?: string },
+    ) {
+        return this.post(
+            REST_API.USERS.ACTIONS.REVOKE_SUBSCRIPTION(String(userId)),
+            body,
+        );
     }
 
     async resetUserTraffic(userId: number | string) {
@@ -226,12 +263,12 @@ export class RemnawaveClient {
         return this.post(REST_API.NODES.ACTIONS.DISABLE(uuid));
     }
 
-    async restartNode(uuid: string) {
-        return this.post(REST_API.NODES.ACTIONS.RESTART(uuid));
+    async restartNode(uuid: string, forceRestart: boolean) {
+        return this.post(REST_API.NODES.ACTIONS.RESTART(uuid), { forceRestart });
     }
 
-    async restartAllNodes() {
-        return this.post(REST_API.NODES.ACTIONS.RESTART_ALL);
+    async restartAllNodes(forceRestart: boolean) {
+        return this.post(REST_API.NODES.ACTIONS.RESTART_ALL, { forceRestart });
     }
 
     async resetNodeTraffic(uuid: string) {
@@ -306,12 +343,12 @@ export class RemnawaveClient {
 
     // System
 
-    async getStats() {
-        return this.get(REST_API.SYSTEM.STATS.SYSTEM_STATS);
+    async getStats(tz?: string) {
+        return this.get(withQuery(REST_API.SYSTEM.STATS.SYSTEM_STATS, { tz }));
     }
 
-    async getBandwidthStats() {
-        return this.get(REST_API.SYSTEM.STATS.BANDWIDTH_STATS);
+    async getBandwidthStats(tz?: string) {
+        return this.get(withQuery(REST_API.SYSTEM.STATS.BANDWIDTH_STATS, { tz }));
     }
 
     async getNodesMetrics() {
@@ -378,8 +415,18 @@ export class RemnawaveClient {
         return this.get(REST_API.SUBSCRIPTIONS.GET_BY.SHORT_UUID(shortUuid));
     }
 
-    async getSubscriptionByShortUuidRaw(shortUuid: string) {
-        return this.get(REST_API.SUBSCRIPTIONS.GET_BY.SHORT_UUID_RAW(shortUuid));
+    async getSubscriptionByShortUuidRaw(
+        shortUuid: string,
+        withDisabledHosts?: boolean,
+    ) {
+        return this.get(
+            withQuery(REST_API.SUBSCRIPTIONS.GET_BY.SHORT_UUID_RAW(shortUuid), {
+                withDisabledHosts:
+                    withDisabledHosts === undefined
+                        ? undefined
+                        : String(withDisabledHosts),
+            }),
+        );
     }
 
     async getSubscriptionSubpageConfig(shortUuid: string) {
@@ -514,16 +561,20 @@ export class RemnawaveClient {
         return this.get(REST_API.HWID.GET_USER_HWID_DEVICES(String(userId)));
     }
 
-    async getAllHwidDevices() {
-        return this.get(REST_API.HWID.GET_ALL_HWID_DEVICES);
+    async getAllHwidDevices(start?: number, size?: number) {
+        return this.get(
+            withQuery(REST_API.HWID.GET_ALL_HWID_DEVICES, { start, size }),
+        );
     }
 
     async getHwidStats() {
         return this.get(REST_API.HWID.STATS);
     }
 
-    async getHwidTopUsers() {
-        return this.get(REST_API.HWID.TOP_USERS_BY_DEVICES);
+    async getHwidTopUsers(start?: number, size?: number) {
+        return this.get(
+            withQuery(REST_API.HWID.TOP_USERS_BY_DEVICES, { start, size }),
+        );
     }
 
     async createUserHwidDevice(params: Record<string, unknown>) {
@@ -790,8 +841,10 @@ export class RemnawaveClient {
         return this.delete(REST_API.INFRA_BILLING.DELETE_BILLING_NODE(uuid));
     }
 
-    async getBillingHistory() {
-        return this.get(REST_API.INFRA_BILLING.GET_BILLING_HISTORY);
+    async getBillingHistory(start?: number, size?: number) {
+        return this.get(
+            withQuery(REST_API.INFRA_BILLING.GET_BILLING_HISTORY, { start, size }),
+        );
     }
 
     async createBillingHistory(params: Record<string, unknown>) {
@@ -1019,8 +1072,13 @@ export class RemnawaveClient {
         return this.post(REST_API.NODE_PLUGINS.EXECUTOR, params);
     }
 
-    async getTorrentBlockerReports() {
-        return this.get(REST_API.NODE_PLUGINS.TORRENT_BLOCKER.GET_REPORTS);
+    async getTorrentBlockerReports(start?: number, size?: number) {
+        return this.get(
+            withQuery(REST_API.NODE_PLUGINS.TORRENT_BLOCKER.GET_REPORTS, {
+                start,
+                size,
+            }),
+        );
     }
 
     async getTorrentBlockerStats() {
@@ -1049,8 +1107,11 @@ export class RemnawaveClient {
         return this.get(REST_API.CONNECTIONS.CONNECTIONS_BY_NODE_RESULT(jobId));
     }
 
-    async geocheckByNode(uuid: string) {
-        return this.post(REST_API.CONNECTIONS.GEOCHECK_BY_NODE(uuid));
+    async geocheckByNode(
+        uuid: string,
+        body?: { ip?: string; interface?: string },
+    ) {
+        return this.post(REST_API.CONNECTIONS.GEOCHECK_BY_NODE(uuid), body);
     }
 
     async getGeocheckByNodeResult(jobId: string) {

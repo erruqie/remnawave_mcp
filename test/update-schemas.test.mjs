@@ -149,6 +149,29 @@ test('hosts_create and hosts_update nest inbound instead of flattening profile U
     );
 });
 
+test('nodes_restart sends the contract forceRestart flag', () => {
+    const slice = toolSlice('nodes_restart', 1800);
+    assert.match(slice, /forceRestart:\s*\w+(?:\.\w+)*\.boolean\(\)/);
+    assert.match(slice, /client\.restartNode\(\w+, forceRestart\)/);
+});
+
+test('hosts no longer send removed allowInsecure', () => {
+    assert.equal(dist.indexOf('allowInsecure'), -1);
+    const slice = toolSlice('hosts_create', 9000);
+    assert.match(slice, /\.\.\.hostContractFields/);
+    assert.match(
+        dist,
+        /hostContractFields = \{[\s\S]*mihomoIpVersion:[\s\S]*mapper:\s*hostMapperSchema/,
+    );
+});
+
+test('subscription settings update matches contract 3.4 fields', () => {
+    const slice = toolSlice('subscription_settings_update', 4000);
+    assert.match(slice, /hwidSettings:/);
+    assert.doesNotMatch(slice, /profileTitle/);
+    assert.doesNotMatch(slice, /happAnnounce/);
+});
+
 test('handlers forward nested objects instead of remapping flat fields', () => {
     assert.doesNotMatch(
         dist,

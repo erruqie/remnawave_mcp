@@ -27,12 +27,30 @@ export function registerUserTools(server: McpServer, client: RemnawaveClient, re
         'users_stream',
         'List Remnawave users with cursor pagination',
         {
-            cursor: z.string().optional().describe('Cursor from the previous page'),
+            cursor: z
+                .string()
+                .optional()
+                .describe('nextCursor from the previous page (numeric user id)'),
             size: z.number().default(25).describe('Number of users to return'),
+            status: z
+                .enum(['ACTIVE', 'DISABLED', 'LIMITED', 'EXPIRED'])
+                .optional()
+                .describe('Filter by user status'),
+            trafficLimitStrategy: z
+                .enum(['NO_RESET', 'DAY', 'WEEK', 'MONTH', 'MONTH_ROLLING'])
+                .optional()
+                .describe('Filter by traffic reset period'),
+            telegramId: z.string().optional().describe('Filter by Telegram ID'),
+            email: z.string().optional().describe('Filter by email'),
+            tag: z.string().optional().describe('Filter by tag'),
+            externalSquadUuid: z
+                .string()
+                .optional()
+                .describe('Filter by external squad UUID'),
         },
-        async ({ cursor, size }) => {
+        async (query) => {
             try {
-                const result = await client.streamUsers(cursor, size);
+                const result = await client.streamUsers(query);
                 return toolResult(result);
             } catch (e) {
                 return toolError(e);
@@ -189,6 +207,14 @@ export function registerUserTools(server: McpServer, client: RemnawaveClient, re
             trojanPassword: z.string().optional().describe('Custom Trojan password'),
             ssPassword: z.string().optional().describe('Custom Shadowsocks password'),
             externalSquadUuid: z.string().optional().describe('External squad UUID'),
+            createdAt: z
+                .string()
+                .optional()
+                .describe('Override createdAt (ISO 8601)'),
+            lastTrafficResetAt: z
+                .string()
+                .optional()
+                .describe('Override last traffic reset time (ISO 8601)'),
         },
         async (params) => {
             try {
@@ -299,10 +325,21 @@ export function registerUserTools(server: McpServer, client: RemnawaveClient, re
         'Revoke subscription for a Remnawave user (generates new subscription link)',
         {
             userId: userIdField,
+            revokeOnlyPasswords: z
+                .boolean()
+                .optional()
+                .describe('Revoke passwords only and keep the subscription URL'),
+            shortUuid: z
+                .string()
+                .optional()
+                .describe('Optional replacement short UUID (16-64 chars). Omit to let the panel generate one'),
         },
-        async ({ userId }) => {
+        async ({ userId, revokeOnlyPasswords, shortUuid }) => {
             try {
-                const result = await client.revokeUserSubscription(userId);
+                const result = await client.revokeUserSubscription(userId, {
+                    revokeOnlyPasswords,
+                    shortUuid,
+                });
                 return toolResult(result);
             } catch (e) {
                 return toolError(e);

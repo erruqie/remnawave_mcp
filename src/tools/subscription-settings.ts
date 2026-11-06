@@ -28,30 +28,10 @@ export function registerSubscriptionSettingsTools(
         'Update subscription settings. Get the current object with subscription_settings_get first, then pass uuid plus fields to change.',
         {
             uuid: z.string().describe('Subscription settings UUID'),
-            profileTitle: z.string().optional().describe('Profile title'),
-            supportLink: z.string().optional().describe('Support link'),
-            profileUpdateInterval: z
-                .number()
-                .optional()
-                .describe('Profile update interval in hours'),
-            isProfileWebpageUrlEnabled: z
-                .boolean()
-                .optional()
-                .describe('Enable profile web page URL'),
             serveJsonAtBaseSubscription: z
                 .boolean()
                 .optional()
                 .describe('Serve JSON at base subscription URL'),
-            happAnnounce: z
-                .string()
-                .nullable()
-                .optional()
-                .describe('Happ announce message'),
-            happRouting: z
-                .string()
-                .nullable()
-                .optional()
-                .describe('Happ routing config'),
             isShowCustomRemarks: z
                 .boolean()
                 .optional()

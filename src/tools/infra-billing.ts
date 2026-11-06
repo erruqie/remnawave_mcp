@@ -18,8 +18,11 @@ export function registerInfraBillingTools(server: McpServer, client: RemnawaveCl
         try { return toolResult(await client.getBillingNodes()); } catch (e) { return toolError(e); }
     });
 
-    server.tool('billing_history_list', 'List billing history', {}, async () => {
-        try { return toolResult(await client.getBillingHistory()); } catch (e) { return toolError(e); }
+    server.tool('billing_history_list', 'List billing history', {
+        start: z.number().optional().describe('Offset, default 0'),
+        size: z.number().optional().describe('Page size, default 50, max 500'),
+    }, async ({ start, size }) => {
+        try { return toolResult(await client.getBillingHistory(start, size)); } catch (e) { return toolError(e); }
     });
 
     if (readonly) return;
